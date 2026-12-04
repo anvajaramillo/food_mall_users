@@ -1,0 +1,41 @@
+package com.food.mall.users.infrastructure.configuration;
+
+import com.food.mall.users.domain.api.IRoleServicePort;
+import com.food.mall.users.domain.api.IUserServicePort;
+import com.food.mall.users.domain.commonutil.DateUtil;
+import com.food.mall.users.domain.spi.persistence.IRolePersistencePort;
+import com.food.mall.users.domain.spi.persistence.IUserPersistencePort;
+import com.food.mall.users.domain.spi.security.IPasswordEncoderPort;
+import com.food.mall.users.domain.usecase.RoleUseCase;
+import com.food.mall.users.domain.usecase.UserUseCase;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
+
+@Configuration
+public class ApiConfig {
+
+    @Bean
+    public Clock clock() {
+        return Clock.systemDefaultZone();
+    }
+
+    @Bean
+    public DateUtil dateUtil(Clock clock) {
+        return new DateUtil(clock);
+    }
+
+    @Bean
+    public IRoleServicePort roleUseCase(IRolePersistencePort rolePersistencePort) {
+        return new RoleUseCase(rolePersistencePort);
+    }
+
+    @Bean
+    public IUserServicePort userServicePort(DateUtil dateUtil,
+                                            IUserPersistencePort userPersistencePort,
+                                            IRolePersistencePort rolePersistencePort,
+                                            IPasswordEncoderPort passwordEncoderPort) {
+        return new UserUseCase(dateUtil, userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+}

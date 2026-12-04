@@ -1,0 +1,8 @@
+package com.food.mall.users.domain.api;
+
+import com.food.mall.users.domain.model.UserModel;
+
+public interface IUserServicePort {
+
+    UserModel createOwner(UserModel userModel);
+}
