@@ -1,3 +1,12 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
 spring:
   application:
     name: food_mall_users
@@ -16,12 +25,3 @@ spring:
     properties:
       hibernate:
         format_sql: true
-
-server:
-  port: ${SERVER_PORT:8081}
-
-springdoc:
-  api-docs:
-    path: /v3/api-docs
-  swagger-ui:
-    path: /swagger-ui.html
