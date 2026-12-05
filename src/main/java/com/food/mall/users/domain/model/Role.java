@@ -3,10 +3,10 @@ package com.food.mall.users.domain.model;
 import lombok.Getter;
 
 public enum Role {
-    ADMINISTRATOR(1),
-    OWNER(2),
-    EMPLOYEE(3),
-    CLIENT(4);
+    ADMINISTRATOR(2),
+    OWNER(3),
+    EMPLOYEE(4),
+    CLIENT(5);
 
     @Getter
     private final Long key;

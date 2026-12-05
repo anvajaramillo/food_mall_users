@@ -20,4 +20,10 @@ public class UserHandler implements IUserHandler {
         UserModel userModel = userService.createOwner(userDtoMapper.toModel(user));
         return userDtoMapper.toResponse(userModel);
     }
+
+    @Override
+    public UserResponseDto findUserById(Long id) {
+        UserModel userModel = userService.findUserById(id);
+        return userDtoMapper.toResponse(userModel);
+    }
 }

@@ -40,4 +40,9 @@ public class UserUseCase implements IUserServicePort {
         }
     }
 
+    @Override
+    public UserModel findUserById(Long id) {
+        return userPersistence.findUserById(id);
+    }
+
 }

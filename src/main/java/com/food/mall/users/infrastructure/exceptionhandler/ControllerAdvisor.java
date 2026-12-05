@@ -2,6 +2,7 @@ package com.food.mall.users.infrastructure.exceptionhandler;
 
 import com.food.mall.users.domain.exception.InvalidAgeException;
 import com.food.mall.users.infrastructure.out.jpa.exception.RoleNotFoundException;
+import com.food.mall.users.infrastructure.out.jpa.exception.UserNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -22,6 +24,13 @@ public class ControllerAdvisor {
     private static final String MALFORMED_REQUEST_MESSAGE = "El cuerpo de la solicitud no es válido o tiene un formato incorrecto";
     private static final String DATA_CONFLICT_MESSAGE = "Ya existe un registro con esos datos";
     private static final String INTERNAL_ERROR_MESSAGE = "Ocurrió un error inesperado";
+    private static final String INVALID_PARAMETER_MESSAGE = "El parámetro '%s' no tiene un formato válido";
+
+    // 400: parámetro de la URL con tipo incorrecto (ej. /users/abc)
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return build(HttpStatus.BAD_REQUEST, INVALID_PARAMETER_MESSAGE.formatted(ex.getName()), Map.of());
+    }
 
     // 400: fallan las anotaciones Jakarta del DTO (@Valid)
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -49,6 +58,12 @@ public class ControllerAdvisor {
     public ResponseEntity<ErrorResponse> handleRoleNotFound(RoleNotFoundException ex) {
         log.error("Rol no encontrado en base de datos", ex);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleUserNotFound(UserNotFoundException ex) {
+        log.error("Usuario no encontrado en base de datos", ex);
+        return build(HttpStatus.NOT_FOUND, ex.getMessage(), Map.of());
     }
 
     // 409: violación de UNIQUE (ej. correo duplicado, si agregas la constraint)
