@@ -47,8 +47,8 @@ class UserUseCaseTest {
     @InjectMocks
     private UserUseCase userUseCase;
 
-    private UserModel request = UserModelTestBuilder.aUser().build();
-    private RoleModel ownerRole = RoleModelTestBuilder.anOwner().build();
+    private final UserModel request = UserModelTestBuilder.aUser().build();
+    private final RoleModel ownerRole = RoleModelTestBuilder.anOwner().build();
 
     private void givenValidOwnerFlow() {
         when(dateUtil.isAdult(request.getBirthday())).thenReturn(true);
