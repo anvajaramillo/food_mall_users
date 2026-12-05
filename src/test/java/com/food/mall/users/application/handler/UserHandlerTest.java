@@ -48,6 +48,11 @@ class UserHandlerTest {
         when(userDtoMapper.toResponse(createdModel)).thenReturn(response);
     }
 
+    private void givenExistingUser() {
+        when(userService.findUserById(GENERATED_ID)).thenReturn(createdModel);
+        when(userDtoMapper.toResponse(createdModel)).thenReturn(response);
+    }
+
     @Test
     void createOwnerShouldReturnMappedResponse() {
         givenSuccessfulCreation();
@@ -80,6 +85,40 @@ class UserHandlerTest {
                 () -> userHandler.createOwner(request));
 
         assertSame(invalidAge, thrown);
+        verify(userDtoMapper, never()).toResponse(any());
+    }
+
+    @Test
+    void findUserByIdShouldReturnMappedResponse() {
+        givenExistingUser();
+
+        UserResponseDto result = userHandler.findUserById(GENERATED_ID);
+
+        assertSame(response, result);
+    }
+
+    @Test
+    void findUserByIdShouldCallCollaboratorsInOrder() {
+        givenExistingUser();
+
+        userHandler.findUserById(GENERATED_ID);
+
+        InOrder order = inOrder(userService, userDtoMapper);
+        order.verify(userService).findUserById(GENERATED_ID);
+        order.verify(userDtoMapper).toResponse(createdModel);
+        order.verifyNoMoreInteractions();
+    }
+
+    @Test
+    void findUserByIdShouldPropagateExceptionFromUseCase() {
+        RuntimeException notFound = new RuntimeException("Usuario no encontrado");
+        when(userService.findUserById(GENERATED_ID)).thenThrow(notFound);
+
+        RuntimeException thrown = assertThrows(RuntimeException.class,
+                () -> userHandler.findUserById(GENERATED_ID));
+
+        assertSame(notFound, thrown);
+        // nothing to map when the use case fails
         verify(userDtoMapper, never()).toResponse(any());
     }
 }

@@ -1,6 +1,7 @@
 package com.food.mall.users.infrastructure.input.rest;
 
 import com.food.mall.users.application.handler.IUserHandler;
+import com.food.mall.users.infrastructure.out.jpa.exception.UserNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -21,9 +22,11 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import static org.hamcrest.Matchers.oneOf;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,6 +45,12 @@ class UserRestControllerTest {
     private static final String PHONE_PATTERN_MESSAGE =
             "El celular debe tener máximo 13 caracteres: números y un + inicial opcional";
     private static final String PHONE_ERROR_PATH = "$.errors.phoneNumber";
+
+    private static final String FIND_USER_BY_ID_URL = "/api/v1/users/{id}";
+    private static final Long EXISTING_USER_ID = 1L;
+    private static final Long NON_EXISTENT_USER_ID = 999L;
+    private static final String USER_NOT_FOUND_MESSAGE = "Usuario no encontrado";
+    private static final String INVALID_ID_MESSAGE = "El parámetro 'id' no tiene un formato válido";
 
     @Autowired
     private MockMvc mockMvc;
@@ -176,9 +185,57 @@ class UserRestControllerTest {
                 .andExpect(jsonPath("$.message").value(ROLE_NOT_FOUND_MESSAGE));
     }
 
+    @Test
+    void findUserByIdShouldReturnOkWithUser() throws Exception {
+        UserResponseDto response = UserResponseDtoTestBuilder.anOwnerResponse().build();
+        when(userHandler.findUserById(EXISTING_USER_ID)).thenReturn(response);
+
+        performFindUserById(EXISTING_USER_ID)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(response.id()))
+                .andExpect(jsonPath("$.name").value(response.name()))
+                .andExpect(jsonPath("$.lastName").value(response.lastName()))
+                .andExpect(jsonPath("$.documentId").value(response.documentId()))
+                .andExpect(jsonPath("$.phoneNumber").value(response.phoneNumber()))
+                .andExpect(jsonPath("$.birthday").value(response.birthday().toString()))
+                .andExpect(jsonPath("$.email").value(response.email()))
+                .andExpect(jsonPath("$.role").value(response.role()))
+                .andExpect(jsonPath("$.password").doesNotExist());
+
+        verify(userHandler).findUserById(EXISTING_USER_ID);
+    }
+
+    @Test
+    void findUserByIdShouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+        when(userHandler.findUserById(NON_EXISTENT_USER_ID))
+                .thenThrow(new UserNotFoundException(USER_NOT_FOUND_MESSAGE));
+
+        performFindUserById(NON_EXISTENT_USER_ID)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value(USER_NOT_FOUND_MESSAGE));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "1.5", "1a"})
+    void findUserByIdShouldReturnBadRequestWhenIdIsNotNumeric(String invalidId) throws Exception {
+        performFindUserById(invalidId)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(INVALID_ID_MESSAGE));
+
+        // the request must be rejected before reaching the handler
+        verify(userHandler, never()).findUserById(anyLong());
+    }
+
     private ResultActions performCreateOwner(String body) throws Exception {
         return mockMvc.perform(post(CREATE_OWNER_URL)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
+    }
+
+    private ResultActions performFindUserById(Object id) throws Exception {
+        return mockMvc.perform(get(FIND_USER_BY_ID_URL, id)
+                .accept(MediaType.APPLICATION_JSON));
     }
 }

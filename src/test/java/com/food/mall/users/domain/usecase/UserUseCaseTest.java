@@ -113,4 +113,29 @@ class UserUseCaseTest {
         verify(passwordEncoder, never()).encode(anyString());
         verify(userPersistence, never()).createUser(any());
     }
+
+    @Test
+    void findUserByIdShouldReturnUserFromPersistence() {
+        UserModel saved = UserModelTestBuilder.aSavedOwner()
+                .withId(GENERATED_ID)
+                .withRole(ownerRole)
+                .build();
+        when(userPersistence.findUserById(GENERATED_ID)).thenReturn(saved);
+
+        UserModel result = userUseCase.findUserById(GENERATED_ID);
+
+        assertSame(saved, result);
+        verify(userPersistence).findUserById(GENERATED_ID);
+    }
+
+    @Test
+    void findUserByIdShouldPropagateErrorWhenUserIsNotFound() {
+        RuntimeException notFound = new RuntimeException("Usuario no encontrado");
+        when(userPersistence.findUserById(GENERATED_ID)).thenThrow(notFound);
+
+        RuntimeException thrown = assertThrows(RuntimeException.class,
+                () -> userUseCase.findUserById(GENERATED_ID));
+
+        assertSame(notFound, thrown);
+    }
 }

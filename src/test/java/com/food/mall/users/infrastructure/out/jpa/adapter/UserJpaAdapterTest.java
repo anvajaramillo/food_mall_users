@@ -4,6 +4,7 @@ import com.food.mall.users.domain.model.UserModel;
 import com.food.mall.users.domain.model.builder.UserModelTestBuilder;
 import com.food.mall.users.infrastructure.out.jpa.builder.UserEntityTestBuilder;
 import com.food.mall.users.infrastructure.out.jpa.entity.UserEntity;
+import com.food.mall.users.infrastructure.out.jpa.exception.UserNotFoundException;
 import com.food.mall.users.infrastructure.out.jpa.mapper.IUserEntityMapper;
 import com.food.mall.users.infrastructure.out.jpa.repository.IUserRepository;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -27,6 +30,8 @@ import static org.mockito.Mockito.when;
 class UserJpaAdapterTest {
 
     private static final Long GENERATED_ID = 1L;
+    private static final Long NON_EXISTENT_ID = 999L;
+    private static final String USER_NOT_FOUND_MESSAGE = "Usuario no encontrado";
 
     @Mock
     private IUserRepository userRepository;
@@ -79,6 +84,41 @@ class UserJpaAdapterTest {
         assertThrows(DataIntegrityViolationException.class,
                 () -> userJpaAdapter.createUser(userToSave));
 
+        verify(userMapper, never()).toModel(any());
+    }
+
+    @Test
+    void findUserByIdShouldReturnMappedModelWhenUserExists() {
+        when(userRepository.findById(GENERATED_ID)).thenReturn(Optional.of(savedEntity));
+        when(userMapper.toModel(savedEntity)).thenReturn(savedUser);
+
+        UserModel result = userJpaAdapter.findUserById(GENERATED_ID);
+
+        assertSame(savedUser, result);
+        assertEquals(GENERATED_ID, result.getId());
+    }
+
+    @Test
+    void findUserByIdShouldCallCollaboratorsInOrder() {
+        when(userRepository.findById(GENERATED_ID)).thenReturn(Optional.of(savedEntity));
+        when(userMapper.toModel(savedEntity)).thenReturn(savedUser);
+
+        userJpaAdapter.findUserById(GENERATED_ID);
+
+        InOrder order = inOrder(userRepository, userMapper);
+        order.verify(userRepository).findById(GENERATED_ID);
+        order.verify(userMapper).toModel(savedEntity);
+    }
+
+    @Test
+    void findUserByIdShouldThrowUserNotFoundWhenUserDoesNotExist() {
+        when(userRepository.findById(NON_EXISTENT_ID)).thenReturn(Optional.empty());
+
+        UserNotFoundException exception = assertThrows(UserNotFoundException.class,
+                () -> userJpaAdapter.findUserById(NON_EXISTENT_ID));
+
+        assertEquals(USER_NOT_FOUND_MESSAGE, exception.getMessage());
+        // the mapper must not run when there is no entity to map
         verify(userMapper, never()).toModel(any());
     }
 }
