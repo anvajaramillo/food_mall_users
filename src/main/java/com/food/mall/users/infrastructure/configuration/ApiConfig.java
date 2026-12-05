@@ -37,8 +37,8 @@ public class ApiConfig {
     @Bean
     public IUserServicePort userServicePort(DateUtil dateUtil,
                                             IUserPersistencePort userPersistencePort,
-                                            IRolePersistencePort rolePersistencePort,
+                                            IRoleServicePort roleServicePort,
                                             IPasswordEncoderPort passwordEncoderPort) {
-        return new UserUseCase(dateUtil, userPersistencePort, rolePersistencePort, passwordEncoderPort);
+        return new UserUseCase(dateUtil, userPersistencePort, roleServicePort, passwordEncoderPort);
     }
 }

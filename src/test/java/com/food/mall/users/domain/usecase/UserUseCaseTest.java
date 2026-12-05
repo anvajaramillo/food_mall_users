@@ -1,5 +1,6 @@
 package com.food.mall.users.domain.usecase;
 
+import com.food.mall.users.domain.api.IRoleServicePort;
 import com.food.mall.users.domain.commonutil.DateUtil;
 import com.food.mall.users.domain.exception.InvalidAgeException;
 import com.food.mall.users.domain.model.Role;
@@ -7,7 +8,6 @@ import com.food.mall.users.domain.model.RoleModel;
 import com.food.mall.users.domain.model.UserModel;
 import com.food.mall.users.domain.model.builder.RoleModelTestBuilder;
 import com.food.mall.users.domain.model.builder.UserModelTestBuilder;
-import com.food.mall.users.domain.spi.persistence.IRolePersistencePort;
 import com.food.mall.users.domain.spi.persistence.IUserPersistencePort;
 import com.food.mall.users.domain.spi.security.IPasswordEncoderPort;
 import org.junit.jupiter.api.Test;
@@ -39,7 +39,7 @@ class UserUseCaseTest {
     @Mock
     private IUserPersistencePort userPersistence;
     @Mock
-    private IRolePersistencePort rolePersistencePort;
+    private IRoleServicePort roleServicePort;
     @Mock
     private IPasswordEncoderPort passwordEncoder;
     @Mock
@@ -52,7 +52,7 @@ class UserUseCaseTest {
 
     private void givenValidOwnerFlow() {
         when(dateUtil.isAdult(request.getBirthday())).thenReturn(true);
-        when(rolePersistencePort.getRoleById(OWNER_ROLE_ID)).thenReturn(ownerRole);
+        when(roleServicePort.getRoleById(OWNER_ROLE_ID)).thenReturn(ownerRole);
         when(passwordEncoder.encode(UserModelTestBuilder.RAW_PASSWORD))
                 .thenReturn(UserModelTestBuilder.ENCODED_PASSWORD);
     }
@@ -82,9 +82,9 @@ class UserUseCaseTest {
 
         userUseCase.createOwner(request);
 
-        InOrder order = inOrder(dateUtil, rolePersistencePort, passwordEncoder, userPersistence);
+        InOrder order = inOrder(dateUtil, roleServicePort, passwordEncoder, userPersistence);
         order.verify(dateUtil).isAdult(request.getBirthday());
-        order.verify(rolePersistencePort).getRoleById(OWNER_ROLE_ID);
+        order.verify(roleServicePort).getRoleById(OWNER_ROLE_ID);
         order.verify(passwordEncoder).encode(UserModelTestBuilder.RAW_PASSWORD);
         order.verify(userPersistence).createUser(any(UserModel.class));
     }
@@ -97,14 +97,14 @@ class UserUseCaseTest {
                 () -> userUseCase.createOwner(request));
 
         assertEquals(INVALID_AGE_MESSAGE, exception.getMessage());
-        verifyNoInteractions(rolePersistencePort, passwordEncoder, userPersistence);
+        verifyNoInteractions(roleServicePort, passwordEncoder, userPersistence);
     }
 
     @Test
     void createOwnerShouldPropagateErrorWhenRoleIsMissing() {
         when(dateUtil.isAdult(request.getBirthday())).thenReturn(true);
         RuntimeException roleNotFound = new RuntimeException("Role no encontrado");
-        when(rolePersistencePort.getRoleById(OWNER_ROLE_ID)).thenThrow(roleNotFound);
+        when(roleServicePort.getRoleById(OWNER_ROLE_ID)).thenThrow(roleNotFound);
 
         RuntimeException thrown = assertThrows(RuntimeException.class,
                 () -> userUseCase.createOwner(request));
