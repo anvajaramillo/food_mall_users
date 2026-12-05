@@ -1,4 +1,4 @@
-package com.food.mall.users.application.handler.impl;
+package com.food.mall.users.application.handler;
 
 import com.food.mall.users.application.dto.request.UserRequestDto;
 import com.food.mall.users.application.dto.response.UserResponseDto;

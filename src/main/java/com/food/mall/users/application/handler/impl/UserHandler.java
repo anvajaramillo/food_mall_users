@@ -2,6 +2,7 @@ package com.food.mall.users.application.handler.impl;
 
 import com.food.mall.users.application.dto.request.UserRequestDto;
 import com.food.mall.users.application.dto.response.UserResponseDto;
+import com.food.mall.users.application.handler.IUserHandler;
 import com.food.mall.users.application.mapper.IUserDtoMapper;
 import com.food.mall.users.domain.api.IUserServicePort;
 import com.food.mall.users.domain.model.UserModel;

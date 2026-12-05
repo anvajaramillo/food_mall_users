@@ -1,6 +1,6 @@
 package com.food.mall.users.infrastructure.input.rest;
 
-import com.food.mall.users.application.handler.impl.IUserHandler;
+import com.food.mall.users.application.handler.IUserHandler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;

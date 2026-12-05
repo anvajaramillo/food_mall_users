@@ -2,7 +2,7 @@ package com.food.mall.users.infrastructure.input.rest;
 
 import com.food.mall.users.application.dto.request.UserRequestDto;
 import com.food.mall.users.application.dto.response.UserResponseDto;
-import com.food.mall.users.application.handler.impl.IUserHandler;
+import com.food.mall.users.application.handler.IUserHandler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
