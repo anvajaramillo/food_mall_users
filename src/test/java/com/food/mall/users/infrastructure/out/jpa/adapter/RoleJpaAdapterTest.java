@@ -3,7 +3,7 @@ package com.food.mall.users.infrastructure.out.jpa.adapter;
 import com.food.mall.users.domain.model.Role;
 import com.food.mall.users.domain.model.RoleModel;
 import com.food.mall.users.domain.model.builder.RoleModelTestBuilder;
-import com.food.mall.users.infrastructure.out.jpa.builder.RoleEntityTestBuilder;
+import com.food.mall.users.infrastructure.out.jpa.entity.builder.RoleEntityTestBuilder;
 import com.food.mall.users.infrastructure.out.jpa.entity.RoleEntity;
 import com.food.mall.users.infrastructure.out.jpa.exception.RoleNotFoundException;
 import com.food.mall.users.infrastructure.out.jpa.mapper.IRoleEntityMapper;

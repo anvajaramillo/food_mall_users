@@ -1,4 +1,4 @@
-package com.food.mall.users.infrastructure.out.jpa.builder;
+package com.food.mall.users.infrastructure.out.jpa.entity.builder;
 
 import com.food.mall.users.infrastructure.out.jpa.entity.RoleEntity;
 import com.food.mall.users.infrastructure.out.jpa.entity.UserEntity;

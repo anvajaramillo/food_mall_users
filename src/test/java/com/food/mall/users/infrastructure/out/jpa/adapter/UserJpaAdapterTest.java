@@ -2,7 +2,7 @@ package com.food.mall.users.infrastructure.out.jpa.adapter;
 
 import com.food.mall.users.domain.model.UserModel;
 import com.food.mall.users.domain.model.builder.UserModelTestBuilder;
-import com.food.mall.users.infrastructure.out.jpa.builder.UserEntityTestBuilder;
+import com.food.mall.users.infrastructure.out.jpa.entity.builder.UserEntityTestBuilder;
 import com.food.mall.users.infrastructure.out.jpa.entity.UserEntity;
 import com.food.mall.users.infrastructure.out.jpa.exception.UserNotFoundException;
 import com.food.mall.users.infrastructure.out.jpa.mapper.IUserEntityMapper;
