@@ -2,6 +2,8 @@ package com.food.mall.users.infrastructure.input.rest;
 
 import com.food.mall.users.application.handler.impl.IUserHandler;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -17,6 +19,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.hamcrest.Matchers.oneOf;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -35,6 +38,10 @@ class UserRestControllerTest {
     private static final String DATA_CONFLICT_MESSAGE = "Ya existe un registro con esos datos";
     private static final String INVALID_AGE_MESSAGE = "el propietario debe ser mayor de edad";
     private static final String ROLE_NOT_FOUND_MESSAGE = "Role no encontrado";
+    private static final String PHONE_SIZE_MESSAGE = "El celular debe tener máximo 13 caracteres";
+    private static final String PHONE_PATTERN_MESSAGE =
+            "El celular debe tener máximo 13 caracteres: números y un + inicial opcional";
+    private static final String PHONE_ERROR_PATH = "$.errors.phoneNumber";
 
     @Autowired
     private MockMvc mockMvc;
@@ -71,6 +78,42 @@ class UserRestControllerTest {
                 .andExpect(jsonPath("$.errors.documentId").value("El documento debe ser únicamente numérico"))
                 .andExpect(jsonPath("$.errors.phoneNumber").exists())
                 .andExpect(jsonPath("$.errors.email").value("El correo no tiene un formato válido"));
+
+        verify(userHandler, never()).createOwner(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "+573005698325",   // 13 caracteres con + (límite)
+            "3005698325",      // sin +
+            "123456789012",    // 12 dígitos sin + (límite sin +)
+            "+1",              // mínimo con +
+            "7"                // mínimo sin +
+    })
+    void createOwnerShouldReturnCreatedWhenPhoneNumberIsValid(String phoneNumber) throws Exception {
+        when(userHandler.createOwner(any(UserRequestDto.class)))
+                .thenReturn(UserResponseDtoTestBuilder.anOwnerResponse().build());
+
+        performCreateOwner(UserRequestDtoTestBuilder.anOwnerRequest().withPhoneNumber(phoneNumber).toJson())
+                .andExpect(status().isCreated());
+
+        verify(userHandler).createOwner(any(UserRequestDto.class));
+    }
+
+    @Test
+    void createOwnerShouldReturnBadRequestWhenPhoneNumberIsLongerThan13Characters() throws Exception {
+        performCreateOwner(UserRequestDtoTestBuilder.anOwnerRequest().withPhoneNumber("+57300569832512").toJson())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath(PHONE_ERROR_PATH).value(oneOf(PHONE_SIZE_MESSAGE, PHONE_PATTERN_MESSAGE)));
+
+        verify(userHandler, never()).createOwner(any());
+    }
+
+    @Test
+    void createOwnerShouldReturnBadRequestWhenPhoneNumberHas13DigitsWithoutPlus() throws Exception {
+        performCreateOwner(UserRequestDtoTestBuilder.anOwnerRequest().withPhoneNumber("1234567890123").toJson())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath(PHONE_ERROR_PATH).value(PHONE_PATTERN_MESSAGE));
 
         verify(userHandler, never()).createOwner(any());
     }

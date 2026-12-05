@@ -5,7 +5,6 @@ import com.food.mall.users.application.dto.response.UserResponseDto;
 import com.food.mall.users.application.handler.impl.IUserHandler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -26,10 +25,8 @@ public class UserRestController {
 
     @Operation(summary = "Crear propietario",
             description = "Crea una cuenta con rol propietario. El usuario debe ser mayor de edad.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Propietario creado"),
-            @ApiResponse(responseCode = "400", description = "Datos inválidos o menor de edad")
-    })
+    @ApiResponse(responseCode = "201", description = "Propietario creado")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos o menor de edad")
     @PostMapping("/owner")
     public ResponseEntity<UserResponseDto> createOwner(@Valid @RequestBody UserRequestDto userRequestDto) {
         return ResponseEntity.status(HttpStatus.CREATED)

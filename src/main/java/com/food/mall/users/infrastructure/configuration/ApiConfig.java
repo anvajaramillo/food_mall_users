@@ -12,13 +12,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
+import java.time.ZoneId;
 
 @Configuration
 public class ApiConfig {
 
+    private static final ZoneId ZONE_ID = ZoneId.of("America/Bogota");
+
     @Bean
     public Clock clock() {
-        return Clock.systemDefaultZone();
+        return Clock.system(ZONE_ID);
     }
 
     @Bean

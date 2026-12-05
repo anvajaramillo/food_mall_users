@@ -18,8 +18,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDate;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -34,7 +32,6 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class UserUseCaseTest {
 
-    private static final LocalDate TODAY = LocalDate.of(2026, 12, 4);
     private static final Long OWNER_ROLE_ID = Role.OWNER.getKey();
     private static final Long GENERATED_ID = 1L;
     private static final String INVALID_AGE_MESSAGE = "el propietario debe ser mayor de edad";
