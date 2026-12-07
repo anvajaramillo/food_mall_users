@@ -23,6 +23,12 @@ public class UserHandler implements IUserHandler {
     }
 
     @Override
+    public UserResponseDto createEmployee(UserRequestDto user) {
+        UserModel userModel = userService.createEmployee(userDtoMapper.toModel(user));
+        return userDtoMapper.toResponse(userModel);
+    }
+
+    @Override
     public UserResponseDto findUserById(Long id) {
         UserModel userModel = userService.findUserById(id);
         return userDtoMapper.toResponse(userModel);

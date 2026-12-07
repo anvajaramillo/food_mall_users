@@ -35,6 +35,17 @@ public class UserRestController {
                 .body(userHandler.createOwner(userRequestDto));
     }
 
+    @Operation(summary = "Crear empleado",
+            description = "Crea una cuenta con rol empleado. Solo un propietario puede hacerlo (se valida en la HU5).")
+    @ApiResponse(responseCode = "201", description = "Empleado creado")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos")
+    @ApiResponse(responseCode = "409", description = "El correo ya está registrado")
+    @PostMapping("/employee")
+    public ResponseEntity<UserResponseDto> createEmployee(@Valid @RequestBody UserRequestDto userRequestDto) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(userHandler.createEmployee(userRequestDto));
+    }
+
     @Operation(summary = "Buscar usuario por id",
             description = "Devuelve los datos del usuario y su rol. Lo usa Plazoleta para validar el propietario.")
     @ApiResponse(responseCode = "200", description = "Usuario encontrado")

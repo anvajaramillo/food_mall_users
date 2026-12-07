@@ -6,5 +6,7 @@ public interface IUserServicePort {
 
     UserModel createOwner(UserModel userModel);
 
+    UserModel createEmployee(UserModel userModel);
+
     UserModel findUserById(Long id);
 }

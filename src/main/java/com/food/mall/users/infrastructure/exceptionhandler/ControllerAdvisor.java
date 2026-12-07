@@ -1,6 +1,7 @@
 package com.food.mall.users.infrastructure.exceptionhandler;
 
 import com.food.mall.users.domain.exception.InvalidAgeException;
+import com.food.mall.users.domain.exception.RequiredFieldException;
 import com.food.mall.users.infrastructure.out.jpa.exception.RoleNotFoundException;
 import com.food.mall.users.infrastructure.out.jpa.exception.UserNotFoundException;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,11 @@ public class ControllerAdvisor {
     private static final String DATA_CONFLICT_MESSAGE = "Ya existe un registro con esos datos";
     private static final String INTERNAL_ERROR_MESSAGE = "Ocurrió un error inesperado";
     private static final String INVALID_PARAMETER_MESSAGE = "El parámetro '%s' no tiene un formato válido";
+
+    @ExceptionHandler(RequiredFieldException.class)
+    public ResponseEntity<ErrorResponse> handleRequiredField(RequiredFieldException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of());
+    }
 
     // 400: parámetro de la URL con tipo incorrecto (ej. /users/abc)
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

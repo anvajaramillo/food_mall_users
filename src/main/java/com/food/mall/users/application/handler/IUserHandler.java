@@ -7,5 +7,7 @@ public interface IUserHandler {
 
     UserResponseDto createOwner(UserRequestDto user);
 
+    UserResponseDto createEmployee(UserRequestDto user);
+
     UserResponseDto findUserById(Long id);
 }
