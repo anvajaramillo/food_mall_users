@@ -10,6 +10,8 @@ import lombok.AllArgsConstructor;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
+
 @Component
 @AllArgsConstructor
 public class UserJpaAdapter implements IUserPersistencePort {
@@ -30,5 +32,10 @@ public class UserJpaAdapter implements IUserPersistencePort {
         UserEntity userEntity = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(USER_NOT_FOUND_EXCEPTION));
         return userMapper.toModel(userEntity);
+    }
+
+    @Override
+    public Optional<UserModel> findUserByEmail(String email) {
+        return userRepository.findByEmail(email).map(userMapper::toModel);
     }
 }

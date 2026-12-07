@@ -1,11 +1,14 @@
 package com.food.mall.users.infrastructure.configuration;
 
+import com.food.mall.users.domain.api.IAuthServicePort;
 import com.food.mall.users.domain.api.IRoleServicePort;
 import com.food.mall.users.domain.api.IUserServicePort;
 import com.food.mall.users.domain.commonutil.DateUtil;
 import com.food.mall.users.domain.spi.persistence.IRolePersistencePort;
 import com.food.mall.users.domain.spi.persistence.IUserPersistencePort;
 import com.food.mall.users.domain.spi.security.IPasswordEncoderPort;
+import com.food.mall.users.domain.spi.security.ITokenProviderPort;
+import com.food.mall.users.domain.usecase.AuthUseCase;
 import com.food.mall.users.domain.usecase.RoleUseCase;
 import com.food.mall.users.domain.usecase.UserUseCase;
 import org.springframework.context.annotation.Bean;
@@ -40,5 +43,12 @@ public class ApiConfig {
                                             IRoleServicePort roleServicePort,
                                             IPasswordEncoderPort passwordEncoderPort) {
         return new UserUseCase(dateUtil, userPersistencePort, roleServicePort, passwordEncoderPort);
+    }
+
+    @Bean
+    public IAuthServicePort authServicePort(IUserPersistencePort userPersistencePort,
+                                            IPasswordEncoderPort passwordEncoderPort,
+                                            ITokenProviderPort tokenProviderPort) {
+        return new AuthUseCase(userPersistencePort, passwordEncoderPort, tokenProviderPort);
     }
 }

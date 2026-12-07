@@ -1,6 +1,7 @@
 package com.food.mall.users.infrastructure.out.security;
 
 import com.food.mall.users.domain.model.builder.UserModelTestBuilder;
+import com.food.mall.users.infrastructure.out.security.adapter.BCryptPasswordEncoderAdapter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

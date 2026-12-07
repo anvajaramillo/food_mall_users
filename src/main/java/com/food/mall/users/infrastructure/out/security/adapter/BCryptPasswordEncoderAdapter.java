@@ -1,4 +1,4 @@
-package com.food.mall.users.infrastructure.out.security;
+package com.food.mall.users.infrastructure.out.security.adapter;
 
 import com.food.mall.users.domain.spi.security.IPasswordEncoderPort;
 import lombok.AllArgsConstructor;
