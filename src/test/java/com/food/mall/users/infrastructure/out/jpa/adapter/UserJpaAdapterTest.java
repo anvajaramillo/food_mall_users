@@ -20,6 +20,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -32,6 +33,8 @@ class UserJpaAdapterTest {
     private static final Long GENERATED_ID = 1L;
     private static final Long NON_EXISTENT_ID = 999L;
     private static final String USER_NOT_FOUND_MESSAGE = "Usuario no encontrado";
+    private static final String EXISTING_EMAIL = "ana.gomez@mail.com";
+    private static final String NON_EXISTENT_EMAIL = "noexiste@mail.com";
 
     @Mock
     private IUserRepository userRepository;
@@ -119,6 +122,41 @@ class UserJpaAdapterTest {
 
         assertEquals(USER_NOT_FOUND_MESSAGE, exception.getMessage());
         // the mapper must not run when there is no entity to map
+        verify(userMapper, never()).toModel(any());
+    }
+
+    @Test
+    void findUserByEmailShouldReturnMappedModelWhenUserExists() {
+        when(userRepository.findByEmail(EXISTING_EMAIL)).thenReturn(Optional.of(savedEntity));
+        when(userMapper.toModel(savedEntity)).thenReturn(savedUser);
+
+        Optional<UserModel> result = userJpaAdapter.findUserByEmail(EXISTING_EMAIL);
+
+        assertTrue(result.isPresent());
+        assertSame(savedUser, result.get());
+        verify(userRepository).findByEmail(EXISTING_EMAIL);
+    }
+
+    @Test
+    void findUserByEmailShouldCallCollaboratorsInOrder() {
+        when(userRepository.findByEmail(EXISTING_EMAIL)).thenReturn(Optional.of(savedEntity));
+        when(userMapper.toModel(savedEntity)).thenReturn(savedUser);
+
+        userJpaAdapter.findUserByEmail(EXISTING_EMAIL);
+
+        InOrder order = inOrder(userRepository, userMapper);
+        order.verify(userRepository).findByEmail(EXISTING_EMAIL);
+        order.verify(userMapper).toModel(savedEntity);
+    }
+
+    @Test
+    void findUserByEmailShouldReturnEmptyWhenUserDoesNotExist() {
+        when(userRepository.findByEmail(NON_EXISTENT_EMAIL)).thenReturn(Optional.empty());
+
+        Optional<UserModel> result = userJpaAdapter.findUserByEmail(NON_EXISTENT_EMAIL);
+
+        // no exception here: the use case decides it is an invalid credential
+        assertTrue(result.isEmpty());
         verify(userMapper, never()).toModel(any());
     }
 }

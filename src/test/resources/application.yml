@@ -9,3 +9,8 @@ spring:
       ddl-auto: create-drop
     show-sql: false
     open-in-view: false
+
+security:
+  jwt:
+    secret: qwPImPaYOtHAUFBQO1PIoTP8C9yLrRIXIdJE7UZqe0s=
+    expiration-minutes: 60

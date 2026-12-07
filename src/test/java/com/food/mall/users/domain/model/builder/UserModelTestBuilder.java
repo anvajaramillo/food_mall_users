@@ -43,7 +43,7 @@ public class UserModelTestBuilder {
 
     public static UserModelTestBuilder anAdministrator() {
         return aUser()
-                .withRole(RoleModelTestBuilder.aClient().build());
+                .withRole(RoleModelTestBuilder.anAdmin().build());
     }
 
     public static UserModelTestBuilder aSavedOwner() {

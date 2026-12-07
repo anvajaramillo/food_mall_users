@@ -38,6 +38,12 @@ public class RoleModelTestBuilder {
                 .withDescription("Cliente de la plazoleta");
     }
 
+    public static RoleModelTestBuilder anAdmin() {
+        return aRole().withId(Role.ADMINISTRATOR.getKey())
+                .withName("cliente")
+                .withDescription("Cliente de la plazoleta");
+    }
+
     public RoleModelTestBuilder withId(Long id) {
         this.id = id;
         return this;

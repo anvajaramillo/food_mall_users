@@ -7,7 +7,6 @@ import com.food.mall.users.infrastructure.out.jpa.exception.UserNotFoundExceptio
 import com.food.mall.users.infrastructure.out.jpa.mapper.IUserEntityMapper;
 import com.food.mall.users.infrastructure.out.jpa.repository.IUserRepository;
 import lombok.AllArgsConstructor;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
