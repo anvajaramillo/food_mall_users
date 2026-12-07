@@ -1,6 +1,7 @@
 package com.food.mall.users.infrastructure.input.rest;
 
 import com.food.mall.users.application.handler.IUserHandler;
+import com.food.mall.users.domain.exception.RequiredFieldException;
 import com.food.mall.users.infrastructure.out.jpa.exception.UserNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,6 +52,8 @@ class UserRestControllerTest {
     private static final Long NON_EXISTENT_USER_ID = 999L;
     private static final String USER_NOT_FOUND_MESSAGE = "Usuario no encontrado";
     private static final String INVALID_ID_MESSAGE = "El parámetro 'id' no tiene un formato válido";
+    private static final String CREATE_EMPLOYEE_URL = "/api/v1/users/employee";
+    private static final String BIRTHDAY_REQUIRED_MESSAGE = "la fecha de nacimiento es obligatoria para el propietario";
 
     @Autowired
     private MockMvc mockMvc;
@@ -186,6 +189,23 @@ class UserRestControllerTest {
     }
 
     @Test
+    void createOwnerShouldReturnBadRequestWhenBirthdayIsMissing() throws Exception {
+        when(userHandler.createOwner(any(UserRequestDto.class)))
+                .thenThrow(new RequiredFieldException(BIRTHDAY_REQUIRED_MESSAGE));
+
+        performCreateOwner(UserRequestDtoTestBuilder.anOwnerRequest().withBirthday(null).toJson())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(BIRTHDAY_REQUIRED_MESSAGE));
+    }
+
+    private ResultActions performCreateOwner(String body) throws Exception {
+        return mockMvc.perform(post(CREATE_OWNER_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    @Test
     void findUserByIdShouldReturnOkWithUser() throws Exception {
         UserResponseDto response = UserResponseDtoTestBuilder.anOwnerResponse().build();
         when(userHandler.findUserById(EXISTING_USER_ID)).thenReturn(response);
@@ -228,14 +248,62 @@ class UserRestControllerTest {
         verify(userHandler, never()).findUserById(anyLong());
     }
 
-    private ResultActions performCreateOwner(String body) throws Exception {
-        return mockMvc.perform(post(CREATE_OWNER_URL)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body));
-    }
-
     private ResultActions performFindUserById(Object id) throws Exception {
         return mockMvc.perform(get(FIND_USER_BY_ID_URL, id)
                 .accept(MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void createEmployeeShouldReturnCreated() throws Exception {
+        UserResponseDto response = UserResponseDtoTestBuilder.anEmployeeResponse().build();
+        when(userHandler.createEmployee(any(UserRequestDto.class))).thenReturn(response);
+
+        performCreateEmployee(UserRequestDtoTestBuilder.aUserRequest().toJson())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(response.id()))
+                .andExpect(jsonPath("$.email").value(response.email()))
+                .andExpect(jsonPath("$.role").value(response.role()))
+                .andExpect(jsonPath("$.password").doesNotExist());
+
+        verify(userHandler).createEmployee(any(UserRequestDto.class));
+        verify(userHandler, never()).createOwner(any());
+    }
+
+    @Test
+    void createEmployeeShouldReturnCreatedWhenBirthdayIsMissing() throws Exception {
+        when(userHandler.createEmployee(any(UserRequestDto.class)))
+                .thenReturn(UserResponseDtoTestBuilder.anEmployeeResponse().build());
+
+        performCreateEmployee(UserRequestDtoTestBuilder.aUserRequest().withBirthday(null).toJson())
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void createEmployeeShouldReturnBadRequestWhenFieldsAreInvalid() throws Exception {
+        performCreateEmployee(UserRequestDtoTestBuilder.anInvalidRequest().toJson())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(VALIDATION_ERROR_MESSAGE))
+                .andExpect(jsonPath("$.errors.name").exists())
+                .andExpect(jsonPath("$.errors.documentId").exists())
+                .andExpect(jsonPath("$.errors.phoneNumber").exists())
+                .andExpect(jsonPath("$.errors.email").exists());
+
+        verify(userHandler, never()).createEmployee(any());
+    }
+
+    @Test
+    void createEmployeeShouldReturnConflictWhenDataIsDuplicated() throws Exception {
+        when(userHandler.createEmployee(any(UserRequestDto.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate key"));
+
+        performCreateEmployee(UserRequestDtoTestBuilder.aUserRequest().toJson())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(DATA_CONFLICT_MESSAGE));
+    }
+
+    private ResultActions performCreateEmployee(String body) throws Exception {
+        return mockMvc.perform(post(CREATE_EMPLOYEE_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 }

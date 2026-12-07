@@ -41,6 +41,12 @@ class UserHandlerTest {
     private static final UserModel modelToCreate = UserModelTestBuilder.aUser().build();
     private static final UserModel createdModel = UserModelTestBuilder.aSavedOwner().withId(GENERATED_ID).build();
     private static final UserResponseDto response = UserResponseDtoTestBuilder.anOwnerResponse().withId(GENERATED_ID).build();
+    private static final UserModel createdEmployee = UserModelTestBuilder.anEmployee()
+            .withId(GENERATED_ID)
+            .withPassword(UserModelTestBuilder.ENCODED_PASSWORD)
+            .build();
+    private static final UserResponseDto employeeResponse =
+            UserResponseDtoTestBuilder.anEmployeeResponse().withId(GENERATED_ID).build();
 
     private void givenSuccessfulCreation() {
         when(userDtoMapper.toModel(request)).thenReturn(modelToCreate);
@@ -51,6 +57,12 @@ class UserHandlerTest {
     private void givenExistingUser() {
         when(userService.findUserById(GENERATED_ID)).thenReturn(createdModel);
         when(userDtoMapper.toResponse(createdModel)).thenReturn(response);
+    }
+
+    private void givenSuccessfulEmployeeCreation() {
+        when(userDtoMapper.toModel(request)).thenReturn(modelToCreate);
+        when(userService.createEmployee(modelToCreate)).thenReturn(createdEmployee);
+        when(userDtoMapper.toResponse(createdEmployee)).thenReturn(employeeResponse);
     }
 
     @Test
@@ -119,6 +131,41 @@ class UserHandlerTest {
 
         assertSame(notFound, thrown);
         // nothing to map when the use case fails
+        verify(userDtoMapper, never()).toResponse(any());
+    }
+
+    @Test
+    void createEmployeeShouldReturnMappedResponse() {
+        givenSuccessfulEmployeeCreation();
+
+        UserResponseDto result = userHandler.createEmployee(request);
+
+        assertSame(employeeResponse, result);
+    }
+
+    @Test
+    void createEmployeeShouldCallCollaboratorsInOrder() {
+        givenSuccessfulEmployeeCreation();
+
+        userHandler.createEmployee(request);
+
+        InOrder order = inOrder(userDtoMapper, userService);
+        order.verify(userDtoMapper).toModel(request);
+        order.verify(userService).createEmployee(modelToCreate);
+        order.verify(userDtoMapper).toResponse(createdEmployee);
+        order.verifyNoMoreInteractions();
+    }
+
+    @Test
+    void createEmployeeShouldPropagateExceptionFromUseCase() {
+        RuntimeException roleNotFound = new RuntimeException("Role no encontrado");
+        when(userDtoMapper.toModel(request)).thenReturn(modelToCreate);
+        when(userService.createEmployee(modelToCreate)).thenThrow(roleNotFound);
+
+        RuntimeException thrown = assertThrows(RuntimeException.class,
+                () -> userHandler.createEmployee(request));
+
+        assertSame(roleNotFound, thrown);
         verify(userDtoMapper, never()).toResponse(any());
     }
 }

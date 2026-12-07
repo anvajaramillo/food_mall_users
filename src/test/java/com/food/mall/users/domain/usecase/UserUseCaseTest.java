@@ -3,6 +3,7 @@ package com.food.mall.users.domain.usecase;
 import com.food.mall.users.domain.api.IRoleServicePort;
 import com.food.mall.users.domain.commonutil.DateUtil;
 import com.food.mall.users.domain.exception.InvalidAgeException;
+import com.food.mall.users.domain.exception.RequiredFieldException;
 import com.food.mall.users.domain.model.Role;
 import com.food.mall.users.domain.model.RoleModel;
 import com.food.mall.users.domain.model.UserModel;
@@ -19,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -35,6 +37,8 @@ class UserUseCaseTest {
     private static final Long OWNER_ROLE_ID = Role.OWNER.getKey();
     private static final Long GENERATED_ID = 1L;
     private static final String INVALID_AGE_MESSAGE = "el propietario debe ser mayor de edad";
+    private static final Long EMPLOYEE_ROLE_ID = Role.EMPLOYEE.getKey();
+    private static final String BIRTHDAY_REQUIRED_MESSAGE = "la fecha de nacimiento es obligatoria para el propietario";
 
     @Mock
     private IUserPersistencePort userPersistence;
@@ -49,10 +53,17 @@ class UserUseCaseTest {
 
     private final UserModel request = UserModelTestBuilder.aUser().build();
     private final RoleModel ownerRole = RoleModelTestBuilder.anOwner().build();
+    private final RoleModel employeeRole = RoleModelTestBuilder.anEmployee().build();
 
     private void givenValidOwnerFlow() {
         when(dateUtil.isAdult(request.getBirthday())).thenReturn(true);
         when(roleServicePort.getRoleById(OWNER_ROLE_ID)).thenReturn(ownerRole);
+        when(passwordEncoder.encode(UserModelTestBuilder.RAW_PASSWORD))
+                .thenReturn(UserModelTestBuilder.ENCODED_PASSWORD);
+    }
+
+    private void givenValidEmployeeFlow() {
+        when(roleServicePort.getRoleById(EMPLOYEE_ROLE_ID)).thenReturn(employeeRole);
         when(passwordEncoder.encode(UserModelTestBuilder.RAW_PASSWORD))
                 .thenReturn(UserModelTestBuilder.ENCODED_PASSWORD);
     }
@@ -137,5 +148,77 @@ class UserUseCaseTest {
                 () -> userUseCase.findUserById(GENERATED_ID));
 
         assertSame(notFound, thrown);
+    }
+
+    @Test
+    void createOwnerShouldThrowWhenBirthdayIsMissing() {
+        UserModel ownerWithoutBirthday = UserModelTestBuilder.aUser().withBirthday(null).build();
+
+        RequiredFieldException exception = assertThrows(RequiredFieldException.class,
+                () -> userUseCase.createOwner(ownerWithoutBirthday));
+
+        assertEquals(BIRTHDAY_REQUIRED_MESSAGE, exception.getMessage());
+        // the missing birthday must be detected before the age check and before saving
+        verifyNoInteractions(dateUtil, roleServicePort, passwordEncoder, userPersistence);
+    }
+
+    @Test
+    void createEmployeeShouldAssignEmployeeRoleEncodePasswordAndSave() {
+        givenValidEmployeeFlow();
+        UserModel saved = UserModelTestBuilder.anEmployee()
+                .withId(GENERATED_ID)
+                .withPassword(UserModelTestBuilder.ENCODED_PASSWORD)
+                .build();
+        when(userPersistence.createUser(any(UserModel.class))).thenReturn(saved);
+
+        UserModel result = userUseCase.createEmployee(request);
+
+        assertSame(saved, result);
+
+        ArgumentCaptor<UserModel> captor = ArgumentCaptor.forClass(UserModel.class);
+        verify(userPersistence).createUser(captor.capture());
+        UserModel sentToPersistence = captor.getValue();
+        assertSame(employeeRole, sentToPersistence.getRole());
+        assertEquals(UserModelTestBuilder.ENCODED_PASSWORD, sentToPersistence.getPassword());
+        assertEquals(request.getEmail(), sentToPersistence.getEmail());
+    }
+
+    @Test
+    void createEmployeeShouldSaveWhenBirthdayIsMissing() {
+        givenValidEmployeeFlow();
+        UserModel employeeWithoutBirthday = UserModelTestBuilder.aUser().withBirthday(null).build();
+        when(userPersistence.createUser(any(UserModel.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserModel result = userUseCase.createEmployee(employeeWithoutBirthday);
+
+        assertNull(result.getBirthday());
+        assertSame(employeeRole, result.getRole());
+        // employees have no age rule
+        verifyNoInteractions(dateUtil);
+    }
+
+    @Test
+    void createEmployeeShouldExecuteStepsInOrder() {
+        givenValidEmployeeFlow();
+
+        userUseCase.createEmployee(request);
+
+        InOrder order = inOrder(roleServicePort, passwordEncoder, userPersistence);
+        order.verify(roleServicePort).getRoleById(EMPLOYEE_ROLE_ID);
+        order.verify(passwordEncoder).encode(UserModelTestBuilder.RAW_PASSWORD);
+        order.verify(userPersistence).createUser(any(UserModel.class));
+    }
+
+    @Test
+    void createEmployeeShouldPropagateErrorWhenRoleIsMissing() {
+        RuntimeException roleNotFound = new RuntimeException("Role no encontrado");
+        when(roleServicePort.getRoleById(EMPLOYEE_ROLE_ID)).thenThrow(roleNotFound);
+
+        RuntimeException thrown = assertThrows(RuntimeException.class,
+                () -> userUseCase.createEmployee(request));
+
+        assertSame(roleNotFound, thrown);
+        verify(passwordEncoder, never()).encode(anyString());
+        verify(userPersistence, never()).createUser(any());
     }
 }
