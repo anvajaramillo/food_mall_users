@@ -20,6 +20,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private static final String LOGIN_URL = "/api/v1/auth/login";
+    private static final String CREATE_CLIENT_URL = "/api/v1/users/client";
     private static final String[] PUBLIC_DOCS = {"/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"};
     private static final String ROLE_PREFIX = "ROLE_";
 
@@ -35,6 +36,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, LOGIN_URL).permitAll()
+                        // clients self-register, so they have no token yet
+                        .requestMatchers(HttpMethod.POST, CREATE_CLIENT_URL).permitAll()
                         .requestMatchers(PUBLIC_DOCS).permitAll()
                         // role checks live on each endpoint with @PreAuthorize
                         .anyRequest().authenticated())

@@ -8,5 +8,7 @@ public interface IUserServicePort {
 
     UserModel createEmployee(UserModel userModel);
 
+    UserModel createClient(UserModel userModel);
+
     UserModel findUserById(Long id);
 }

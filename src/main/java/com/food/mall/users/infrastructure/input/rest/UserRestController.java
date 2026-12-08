@@ -5,6 +5,7 @@ import com.food.mall.users.application.dto.response.UserResponseDto;
 import com.food.mall.users.application.handler.IUserHandler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -51,6 +52,19 @@ public class UserRestController {
     public ResponseEntity<UserResponseDto> createEmployee(@Valid @RequestBody UserRequestDto userRequestDto) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userHandler.createEmployee(userRequestDto));
+    }
+
+    // public endpoint: @SecurityRequirements() removes the lock icon in Swagger
+    @SecurityRequirements
+    @Operation(summary = "Crear cliente",
+            description = "Registro abierto: cualquier persona puede crear su cuenta de cliente sin iniciar sesión.")
+    @ApiResponse(responseCode = "201", description = "Cliente creado")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos")
+    @ApiResponse(responseCode = "409", description = "El correo ya está registrado")
+    @PostMapping("/client")
+    public ResponseEntity<UserResponseDto> createClient(@Valid @RequestBody UserRequestDto userRequestDto) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(userHandler.createClient(userRequestDto));
     }
 
     @Operation(summary = "Buscar usuario por id",

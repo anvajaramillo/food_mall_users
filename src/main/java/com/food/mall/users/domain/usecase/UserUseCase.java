@@ -43,6 +43,11 @@ public class UserUseCase implements IUserServicePort {
     }
 
     @Override
+    public UserModel createClient(UserModel userModel) {
+        return createUserWithRole(userModel, Role.CLIENT);
+    }
+
+    @Override
     public UserModel findUserById(Long id) {
         return userPersistence.findUserById(id);
     }

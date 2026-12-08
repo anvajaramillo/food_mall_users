@@ -9,5 +9,7 @@ public interface IUserHandler {
 
     UserResponseDto createEmployee(UserRequestDto user);
 
+    UserResponseDto createClient(UserRequestDto user);
+
     UserResponseDto findUserById(Long id);
 }
