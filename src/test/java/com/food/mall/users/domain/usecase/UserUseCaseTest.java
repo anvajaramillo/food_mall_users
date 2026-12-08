@@ -39,6 +39,7 @@ class UserUseCaseTest {
     private static final String INVALID_AGE_MESSAGE = "el propietario debe ser mayor de edad";
     private static final Long EMPLOYEE_ROLE_ID = Role.EMPLOYEE.getKey();
     private static final String BIRTHDAY_REQUIRED_MESSAGE = "la fecha de nacimiento es obligatoria para el propietario";
+    private static final Long CLIENT_ROLE_ID = Role.CLIENT.getKey();
 
     @Mock
     private IUserPersistencePort userPersistence;
@@ -54,6 +55,7 @@ class UserUseCaseTest {
     private final UserModel request = UserModelTestBuilder.aUser().build();
     private final RoleModel ownerRole = RoleModelTestBuilder.anOwner().build();
     private final RoleModel employeeRole = RoleModelTestBuilder.anEmployee().build();
+    private final RoleModel clientRole = RoleModelTestBuilder.aClient().build();
 
     private void givenValidOwnerFlow() {
         when(dateUtil.isAdult(request.getBirthday())).thenReturn(true);
@@ -64,6 +66,12 @@ class UserUseCaseTest {
 
     private void givenValidEmployeeFlow() {
         when(roleServicePort.getRoleById(EMPLOYEE_ROLE_ID)).thenReturn(employeeRole);
+        when(passwordEncoder.encode(UserModelTestBuilder.RAW_PASSWORD))
+                .thenReturn(UserModelTestBuilder.ENCODED_PASSWORD);
+    }
+
+    private void givenValidClientFlow() {
+        when(roleServicePort.getRoleById(CLIENT_ROLE_ID)).thenReturn(clientRole);
         when(passwordEncoder.encode(UserModelTestBuilder.RAW_PASSWORD))
                 .thenReturn(UserModelTestBuilder.ENCODED_PASSWORD);
     }
@@ -216,6 +224,66 @@ class UserUseCaseTest {
 
         RuntimeException thrown = assertThrows(RuntimeException.class,
                 () -> userUseCase.createEmployee(request));
+
+        assertSame(roleNotFound, thrown);
+        verify(passwordEncoder, never()).encode(anyString());
+        verify(userPersistence, never()).createUser(any());
+    }
+
+    @Test
+    void createClientShouldAssignClientRoleEncodePasswordAndSave() {
+        givenValidClientFlow();
+        UserModel saved = UserModelTestBuilder.aClient()
+                .withId(GENERATED_ID)
+                .withPassword(UserModelTestBuilder.ENCODED_PASSWORD)
+                .build();
+        when(userPersistence.createUser(any(UserModel.class))).thenReturn(saved);
+
+        UserModel result = userUseCase.createClient(request);
+
+        assertSame(saved, result);
+
+        ArgumentCaptor<UserModel> captor = ArgumentCaptor.forClass(UserModel.class);
+        verify(userPersistence).createUser(captor.capture());
+        UserModel sentToPersistence = captor.getValue();
+        assertSame(clientRole, sentToPersistence.getRole());
+        assertEquals(UserModelTestBuilder.ENCODED_PASSWORD, sentToPersistence.getPassword());
+        assertEquals(request.getEmail(), sentToPersistence.getEmail());
+    }
+
+    @Test
+    void createClientShouldSaveWhenBirthdayIsMissing() {
+        givenValidClientFlow();
+        UserModel clientWithoutBirthday = UserModelTestBuilder.aUser().withBirthday(null).build();
+        when(userPersistence.createUser(any(UserModel.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserModel result = userUseCase.createClient(clientWithoutBirthday);
+
+        assertNull(result.getBirthday());
+        assertSame(clientRole, result.getRole());
+        // clients have no age rule
+        verifyNoInteractions(dateUtil);
+    }
+
+    @Test
+    void createClientShouldExecuteStepsInOrder() {
+        givenValidClientFlow();
+
+        userUseCase.createClient(request);
+
+        InOrder order = inOrder(roleServicePort, passwordEncoder, userPersistence);
+        order.verify(roleServicePort).getRoleById(CLIENT_ROLE_ID);
+        order.verify(passwordEncoder).encode(UserModelTestBuilder.RAW_PASSWORD);
+        order.verify(userPersistence).createUser(any(UserModel.class));
+    }
+
+    @Test
+    void createClientShouldPropagateErrorWhenRoleIsMissing() {
+        RuntimeException roleNotFound = new RuntimeException("Role no encontrado");
+        when(roleServicePort.getRoleById(CLIENT_ROLE_ID)).thenThrow(roleNotFound);
+
+        RuntimeException thrown = assertThrows(RuntimeException.class,
+                () -> userUseCase.createClient(request));
 
         assertSame(roleNotFound, thrown);
         verify(passwordEncoder, never()).encode(anyString());

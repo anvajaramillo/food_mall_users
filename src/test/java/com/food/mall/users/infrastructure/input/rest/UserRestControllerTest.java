@@ -54,6 +54,7 @@ class UserRestControllerTest {
     // urls
     private static final String CREATE_OWNER_URL = "/api/v1/users/owner";
     private static final String CREATE_EMPLOYEE_URL = "/api/v1/users/employee";
+    private static final String CREATE_CLIENT_URL = "/api/v1/users/client";
     private static final String FIND_USER_BY_ID_URL = "/api/v1/users/{id}";
 
     // ids and request values
@@ -413,6 +414,82 @@ class UserRestControllerTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    @WithAnonymousUser
+    void createClientShouldReturnCreatedWithoutToken() throws Exception {
+        UserResponseDto response = UserResponseDtoTestBuilder.aClientResponse().build();
+        when(userHandler.createClient(any(UserRequestDto.class))).thenReturn(response);
+
+        performCreateClient(UserRequestDtoTestBuilder.aUserRequest().toJson())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath(ID_PATH).value(response.id()))
+                .andExpect(jsonPath(EMAIL_PATH).value(response.email()))
+                .andExpect(jsonPath(ROLE_PATH).value(response.role()))
+                .andExpect(jsonPath(PASSWORD_PATH).doesNotExist());
+
+        verify(userHandler).createClient(any(UserRequestDto.class));
+        verify(userHandler, never()).createOwner(any());
+        verify(userHandler, never()).createEmployee(any());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void createClientShouldReturnCreatedWhenBirthdayIsMissing() throws Exception {
+        when(userHandler.createClient(any(UserRequestDto.class)))
+                .thenReturn(UserResponseDtoTestBuilder.aClientResponse().build());
+
+        performCreateClient(UserRequestDtoTestBuilder.aUserRequest().withBirthday(null).toJson())
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void createClientShouldReturnBadRequestWhenFieldsAreInvalid() throws Exception {
+        performCreateClient(UserRequestDtoTestBuilder.anInvalidRequest().toJson())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath(MESSAGE_PATH).value(VALIDATION_ERROR_MESSAGE))
+                .andExpect(jsonPath(NAME_ERROR_PATH).exists())
+                .andExpect(jsonPath(DOCUMENT_ID_ERROR_PATH).exists())
+                .andExpect(jsonPath(PHONE_ERROR_PATH).exists())
+                .andExpect(jsonPath(EMAIL_ERROR_PATH).exists());
+
+        verify(userHandler, never()).createClient(any());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void createClientShouldReturnBadRequestWhenJsonIsMalformed() throws Exception {
+        performCreateClient(MALFORMED_JSON)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath(MESSAGE_PATH).value(MALFORMED_REQUEST_MESSAGE));
+
+        verify(userHandler, never()).createClient(any());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void createClientShouldReturnConflictWhenDataIsDuplicated() throws Exception {
+        when(userHandler.createClient(any(UserRequestDto.class)))
+                .thenThrow(new DataIntegrityViolationException(DUPLICATE_KEY));
+
+        performCreateClient(UserRequestDtoTestBuilder.aUserRequest().toJson())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath(MESSAGE_PATH).value(DATA_CONFLICT_MESSAGE));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Role.class)
+    void createClientShouldReturnCreatedForAnyAuthenticatedRole(Role role) throws Exception {
+        when(userHandler.createClient(any(UserRequestDto.class)))
+                .thenReturn(UserResponseDtoTestBuilder.aClientResponse().build());
+
+        mockMvc.perform(post(CREATE_CLIENT_URL)
+                        .with(user(MOCK_USERNAME).roles(role.name()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(UserRequestDtoTestBuilder.aUserRequest().toJson()))
+                .andExpect(status().isCreated());
+    }
+
     // ---------- helpers ----------
 
     private ResultActions performCreateOwner(String body) throws Exception {
@@ -443,6 +520,12 @@ class UserRestControllerTest {
     private ResultActions performCreateEmployeeAs(Role role, String body) throws Exception {
         return mockMvc.perform(post(CREATE_EMPLOYEE_URL)
                 .with(user(MOCK_USERNAME).roles(role.name()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private ResultActions performCreateClient(String body) throws Exception {
+        return mockMvc.perform(post(CREATE_CLIENT_URL)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }
