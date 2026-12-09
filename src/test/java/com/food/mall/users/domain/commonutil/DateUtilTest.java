@@ -14,6 +14,7 @@ class DateUtilTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 4);
     private static final DateUtil dateUtil = dateUtilAt(TODAY);
+    private static final int MIN_ADULT_AGE = 18;
 
     @Test
     void isAdultShouldReturnTrueForAdult() {
@@ -27,12 +28,12 @@ class DateUtilTest {
 
     @Test
     void isAdultShouldReturnTrueOnEighteenthBirthday() {
-        assertTrue(dateUtil.isAdult(TODAY.minusYears(18)));
+        assertTrue(dateUtil.isAdult(TODAY.minusYears(MIN_ADULT_AGE)));
     }
 
     @Test
     void isAdultShouldReturnFalseOneDayBeforeEighteenthBirthday() {
-        assertFalse(dateUtil.isAdult(TODAY.minusYears(18).plusDays(1)));
+        assertFalse(dateUtil.isAdult(TODAY.minusYears(MIN_ADULT_AGE).plusDays(1)));
     }
 
     @Test

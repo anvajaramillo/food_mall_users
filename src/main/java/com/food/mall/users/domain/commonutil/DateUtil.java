@@ -6,6 +6,8 @@ import java.time.Period;
 
 public class DateUtil {
 
+    private static final int MIN_ADULT_AGE = 18;
+
     private final Clock clock;
 
     public DateUtil(Clock clock) {
@@ -17,6 +19,6 @@ public class DateUtil {
     }
 
     public boolean isAdult(LocalDate birthday) {
-        return birthday != null && calculateAge(birthday) >= 18;
+        return birthday != null && calculateAge(birthday) >= MIN_ADULT_AGE;
     }
 }
