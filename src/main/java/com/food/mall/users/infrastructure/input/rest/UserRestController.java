@@ -34,7 +34,7 @@ public class UserRestController {
     @ApiResponse(responseCode = "401", description = "No hay sesión iniciada o el token no es válido")
     @ApiResponse(responseCode = "403", description = "El usuario no es administrador")
     @PreAuthorize("hasRole('ADMINISTRATOR')")
-    @PostMapping("/owner")
+    @PostMapping("/roles/owner")
     public ResponseEntity<UserResponseDto> createOwner(@Valid @RequestBody UserRequestDto userRequestDto) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userHandler.createOwner(userRequestDto));
@@ -48,7 +48,7 @@ public class UserRestController {
     @ApiResponse(responseCode = "403", description = "El usuario no es propietario")
     @ApiResponse(responseCode = "409", description = "El correo ya está registrado")
     @PreAuthorize("hasRole('OWNER')")
-    @PostMapping("/employee")
+    @PostMapping("/roles/employee")
     public ResponseEntity<UserResponseDto> createEmployee(@Valid @RequestBody UserRequestDto userRequestDto) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userHandler.createEmployee(userRequestDto));
@@ -61,7 +61,7 @@ public class UserRestController {
     @ApiResponse(responseCode = "201", description = "Cliente creado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
     @ApiResponse(responseCode = "409", description = "El correo ya está registrado")
-    @PostMapping("/client")
+    @PostMapping("/roles/client")
     public ResponseEntity<UserResponseDto> createClient(@Valid @RequestBody UserRequestDto userRequestDto) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userHandler.createClient(userRequestDto));

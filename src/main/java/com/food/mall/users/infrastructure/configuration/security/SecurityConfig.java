@@ -20,7 +20,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private static final String LOGIN_URL = "/api/v1/auth/login";
-    private static final String CREATE_CLIENT_URL = "/api/v1/users/client";
+    private static final String CREATE_CLIENT_URL = "/api/v1/users/roles/client";
     private static final String[] PUBLIC_DOCS = {"/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"};
     private static final String ROLE_PREFIX = "ROLE_";
 

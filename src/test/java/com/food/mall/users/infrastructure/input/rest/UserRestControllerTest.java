@@ -52,9 +52,9 @@ class UserRestControllerTest {
     private static final String MOCK_USERNAME = "user";
 
     // urls
-    private static final String CREATE_OWNER_URL = "/api/v1/users/owner";
-    private static final String CREATE_EMPLOYEE_URL = "/api/v1/users/employee";
-    private static final String CREATE_CLIENT_URL = "/api/v1/users/client";
+    private static final String CREATE_OWNER_URL = "/api/v1/users/roles/owner";
+    private static final String CREATE_EMPLOYEE_URL = "/api/v1/users/roles/employee";
+    private static final String CREATE_CLIENT_URL = "/api/v1/users/roles/client";
     private static final String FIND_USER_BY_ID_URL = "/api/v1/users/{id}";
 
     // ids and request values
